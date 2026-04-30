@@ -1,8 +1,8 @@
-# STM32F411E-DISCO ITM heartbeat
+# STM32F4-Discovery (STM32F407VG) ITM heartbeat
 
 ## Target MCU
-- MCU: STM32F411VETx
-- Board: STM32F411E-DISCO
+- MCU: STM32F407VGTx
+- Board: STM32F4-Discovery
 - Debugger: ST-Link V2
 
 ## OpenOCD

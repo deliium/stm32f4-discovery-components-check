@@ -1,5 +1,5 @@
 /*
- * STM32F411E-DISCO - minimal ITM/SWO text output
+ * STM32F4-Discovery (STM32F407VG) - minimal ITM/SWO text output
  *
  * This firmware only initializes SysTick and ITM stimulus port 0, then prints
  * a heartbeat line once per second.
@@ -30,7 +30,7 @@
 #define DBGMCU_CR_TRACE_MODE_ASYNC  (0UL << 6)
 
 static volatile uint32_t s_ticks;
-static const uint32_t s_hclk_hz = 16000000UL; /* Default HSI on STM32F411. */
+static const uint32_t s_hclk_hz = 16000000UL; /* Default HSI on STM32F407. */
 
 void SysTick_Handler(void)
 {
@@ -107,7 +107,7 @@ int main(void)
     SYST_CVR = 0U;
     SYST_CSR = SYST_CSR_ENABLE | SYST_CSR_TICKINT | SYST_CSR_CLKSOURCE;
 
-    itm_puts("STM32F411E-DISCO ITM online\r\n");
+    itm_puts("STM32F4-DISCO (F407) ITM online\r\n");
     itm_puts("HCLK=");
     itm_print_u32(s_hclk_hz);
     itm_puts("\r\n");

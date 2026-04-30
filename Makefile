@@ -1,4 +1,4 @@
-# STM32F411E-DISCO ITM project
+# STM32F4-Discovery (STM32F407VG) ITM project
 
 TARGET = blink
 
@@ -8,7 +8,7 @@ OBJCOPY = arm-none-eabi-objcopy
 SIZE    = arm-none-eabi-size
 
 # Source files
-SRCS = main.c startup_stm32f411vetx.c
+SRCS = main.c startup_stm32f407vgtx.c
 
 # MCU flags
 CPU   = -mcpu=cortex-m4
@@ -22,7 +22,7 @@ CFLAGS += -ffunction-sections -fdata-sections
 CFLAGS += -std=c99
 
 # Linker flags
-LDFLAGS  = $(MCU) -TSTM32F411VETx.ld
+LDFLAGS  = $(MCU) -TSTM32F407VGTx.ld
 LDFLAGS += -Wl,--gc-sections
 LDFLAGS += -nostdlib
 LDFLAGS += --specs=nosys.specs
