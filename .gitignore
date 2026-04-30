@@ -1,0 +1,13 @@
+# Build artifacts
+*.o
+*.elf
+*.bin
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Local debug/output files
+itm.txt
+openocd-itm.log
+openocd-itm-telnet.log
