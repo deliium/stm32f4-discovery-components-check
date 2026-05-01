@@ -8,7 +8,7 @@ OBJCOPY = arm-none-eabi-objcopy
 SIZE    = arm-none-eabi-size
 
 # Source files
-SRCS = main.c startup_stm32f407vgtx.c
+SRCS = main.c lcd1602_i2c.c startup_stm32f407vgtx.c
 
 # MCU flags
 CPU   = -mcpu=cortex-m4
