@@ -1,5 +1,4 @@
-# STM32F4-Discovery (STM32F407VG) OLED SPI + ITM
-
+# STM32F407VG on STM32F4-Discovery: Nokia 5110 (PCD8544) + ITM trace
 TARGET = blink
 
 # Toolchain
@@ -11,7 +10,7 @@ SIZE    = arm-none-eabi-size
 SRCS = \
 	main.c \
 	oled_text.c \
-	ssd1306_spi.c \
+	nokia5110_spi.c \
 	timebase.c \
 	itm_trace.c \
 	startup_stm32f407vgtx.c
