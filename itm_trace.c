@@ -1,12 +1,16 @@
 /**
  * @file itm_trace.c
- * @brief Реализация вывода через ITM Stimulus register 0.
+ * @brief Вывод символов в ITM регистры (ARMv7-M Private Peripheral Bus).
  */
 
 #include "itm_trace.h"
 
 #include <stdint.h>
 
+/*
+ * Адреса из ARMv7 Арх Reference / CoreSight (ITM база 0xE0000000).
+ * DEMCR управляет включением трассировочной подсистемы (TRCENA).
+ */
 #define ITM_STIM0           (*(volatile uint32_t *)0xE0000000UL)
 #define ITM_TER             (*(volatile uint32_t *)0xE0000E00UL)
 #define ITM_TCR             (*(volatile uint32_t *)0xE0000E80UL)
@@ -14,11 +18,16 @@
 #define DEMCR               (*(volatile uint32_t *)0xE000EDFCUL)
 #define DEMCR_TRCENA        (1UL << 24)
 
+/* STM32F4 DBGMCU контролирует маршрут SWO трассировочного тракта во время отладочного режима MCU. */
 #define DBGMCU_BASE         0xE0042000UL
 #define DBGMCU_CR           (*(volatile uint32_t *)(DBGMCU_BASE + 0x04UL))
 #define DBGMCU_CR_TRACE_IOEN       (1UL << 5)
 #define DBGMCU_CR_TRACE_MODE_ASYNC (0UL << 6)
 
+/**
+ * Открывает ITM по «Software lock access register» ключу 0xC5ACCE55 (общий для CoreSight блоков STM32).
+ * Без DEMCR/TRCENA биты ITM могут игнорироваться железным ядром.
+ */
 void itm_trace_init(void)
 {
     DEMCR |= DEMCR_TRCENA;
@@ -31,6 +40,10 @@ void itm_trace_init(void)
 
 void itm_trace_putchar(char c)
 {
+    /*
+     * Stimulus регистры: если младший бит == 1, запись возможна («FIFO имеет место»).
+     * На отсоединённом SWO счётчик таймаута ограничивает зависание в отладчике без trace.
+     */
     uint32_t timeout = 10000U;
 
     if (((ITM_TCR & 1UL) == 0U) || ((ITM_TER & 1UL) == 0U)) {
@@ -44,7 +57,7 @@ void itm_trace_putchar(char c)
         return;
     }
 
-    ITM_STIM0 = (uint8_t)c;
+    ITM_STIM0 = (uint32_t)((uint8_t)c);
 }
 
 void itm_trace_puts(const char *s)

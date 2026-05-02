@@ -1,4 +1,4 @@
-# STM32F4-Discovery (STM32F407VG) ITM project
+# STM32F4-Discovery (STM32F407VG) OLED SPI + ITM
 
 TARGET = blink
 
@@ -10,12 +10,10 @@ SIZE    = arm-none-eabi-size
 # Source files
 SRCS = \
 	main.c \
+	oled_text.c \
+	ssd1306_spi.c \
 	timebase.c \
 	itm_trace.c \
-	mpu6050.c \
-	lcd_format.c \
-	lcd_mpu_view.c \
-	lcd1602_i2c.c \
 	startup_stm32f407vgtx.c
 
 # MCU flags
