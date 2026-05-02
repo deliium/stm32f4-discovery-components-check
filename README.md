@@ -1,42 +1,99 @@
-# STM32F4-Discovery (STM32F407VG) ITM heartbeat
+# STM32F407 + ITM + GY-521 (MPU-6050) + LCD 1602 (I2C)
+
+Прошивка для **STM32F407VG** (плата **STM32F4-Discovery**): общий I2C для модуля **LCD1602 с I2C-адаптером** и платы **GY-521** (чип **MPU-6050**), вывод отладочных строк через **ITM/SWO**.
+
+---
+
+## Схема подключения (железо)
+
+Все устройства на **одной шине I2C** и **общем питании с контроллером** (обычно **3,3 В**).
+
+| Сигнал | STM32F407 (контакты) | Модуль LCD (I2C-адаптер PCF8574 и т.п.) | GY-521 (MPU-6050) |
+|--------|----------------------|----------------------------------------|-------------------|
+| **SCL** | **PB6** (I2C1_SCL) | SCL / CLK | SCL |
+| **SDA** | **PB7** (I2C1_SDA) | SDA / DAT | SDA |
+| **GND** | GND | GND | GND |
+| **VCC** | **3,3 V** (не 5 V без преобразователя) | VCC | VCC |
+
+Дополнительно:
+
+- На многих модулях LCD и GY-521 уже стоят **подтяжки SCL/SDA к VCC** (резисторы 4,7 кОм … 10 кОм). При «плавающей» линии добавьте подтяжку к **3,3 В**.
+- **Адрес LCD** на шине часто **0x27** или **0x3F** (код перебирает варианты; типичный расширитель **PCF8574**).
+- **Адрес MPU-6050**: **0x68** (ножка **AD0** к GND) или **0x69** (AD0 к VCC).
+- **Не подключайте 5 V** к выводам I2C STM32 без согласования уровней — используйте **3,3 V** для модулей или преобразователь уровней.
+
+Отладка:
+
+| Функция | Подключение |
+|---------|-------------|
+| **SWO / ITM** | Встроенный **ST-Link** на Discovery → трассировка в OpenOCD/GDB |
+
+---
+
+## Структура проекта (модули)
+
+| Файл | Назначение |
+|------|------------|
+| `main.c` | Инициализация, главный цикл |
+| `app_config.h` | Частота ядра, период опроса LCD |
+| `timebase.c/h` | SysTick, задержки |
+| `itm_trace.c/h` | Вывод строк в ITM |
+| `mpu6050.c/h` | Датчик GY-521: init, чтение осей, перевод в физ. единицы |
+| `lcd_format.c/h` | Фиксированный формат чисел для строк LCD |
+| `lcd_mpu_view.c/h` | Сборка двух строк экрана из данных MPU |
+| `lcd1602_i2c.c/h` | Низкоуровневый I2C + HD44780 через расширитель портов |
+| `startup_stm32f407vgtx.c`, `STM32F407VGTx.ld` | Старт и линковка |
+
+Формат строк на дисплее: в первом столбце метки **`a`** (акселерометр) и **`g`** (гироскоп), далее три поля по 5 символов без пробелов. Для гироскопа показанное число **×100** соответствует **°/с** (например `2.50` → 250 °/с).
+
+---
 
 ## Target MCU
-- MCU: STM32F407VGTx
-- Board: STM32F4-Discovery
-- Debugger: ST-Link V2
 
-## OpenOCD
-- Interface: interface/stlink.cfg
-- Target: target/stm32f4x.cfg
+- MCU: STM32F407VGTx  
+- Board: STM32F4-Discovery  
+- Debugger: ST-Link V2  
 
-## Build
+---
+
+## Сборка
+
 ```
 make
 ```
 
-## Flash
+---
+
+## Прошивка
+
 ```
 openocd -f interface/stlink.cfg -f target/stm32f4x.cfg -c "program blink.elf verify reset exit"
 ```
 
-## ITM/SWO
-- Transport: ITM (SWO via ST-Link)
-- CPU Frequency: 16000000
-- SWO Frequency: 2000000
-- Target: stm32f4x
+или `make flash`, если настроено в Makefile.
 
-## Capture ITM output
-Use helper script (program + start SWO + decode ITM port 0):
+---
+
+## ITM / SWO
+
+- Transport: ITM (SWO через ST-Link)  
+- В конфигурации отладчика обычно указывают частоту ядра и SWO (часто **2 MHz** для SWO при 16 MHz HCLK — см. ваш `tools/itm_capture.sh`).  
+- Target: stm32f4x  
+
+### Захват вывода ITM
+
 ```
 ./tools/itm_capture.sh blink.elf
 ```
 
-Environment overrides:
+Переопределение окружения:
+
 ```
 TRACECLK_HZ=16000000 SWO_HZ=2000000 ITM_PORT=0 ./tools/itm_capture.sh blink.elf
 ```
 
-Manual decoder only (if you already configured OpenOCD/TPIU):
+Только декодер (если OpenOCD уже настроен):
+
 ```
 python3 tools/itm_decode.py --fifo /tmp/itm.fifo --port 0
 ```

@@ -1,3 +1,8 @@
+/**
+ * @file lcd1602_i2c.c
+ * @brief Реализация I2C1 master на PB6/PB7 и протокола HD44780 в режиме 4 бита через PCF8574.
+ */
+
 #include "lcd1602_i2c.h"
 
 #include <stdint.h>
@@ -35,8 +40,10 @@
 #define I2C_SR1_ADDR                (1UL << 1)
 #define I2C_SR1_TXE                 (1UL << 7)
 #define I2C_SR1_BTF                 (1UL << 2)
+#define I2C_SR1_RXNE                (1UL << 6)
 #define I2C_SR1_AF                  (1UL << 10)
 #define I2C_SR2_BUSY                (1UL << 1)
+#define I2C_CR1_ACK                 (1UL << 10)
 
 typedef struct {
     uint8_t rs_mask;
@@ -188,6 +195,78 @@ static int i2c1_probe_addr(uint8_t addr7)
     return 1;
 }
 
+static int i2c1_write_reg_u8(uint8_t addr7, uint8_t reg, uint8_t val)
+{
+    if (!i2c1_start_write(addr7)) {
+        return 0;
+    }
+    if (!i2c1_wait_sr1(I2C_SR1_TXE)) {
+        I2C1_CR1 |= I2C_CR1_STOP;
+        return 0;
+    }
+    I2C1_DR = reg;
+    if (!i2c1_wait_sr1(I2C_SR1_TXE)) {
+        I2C1_CR1 |= I2C_CR1_STOP;
+        return 0;
+    }
+    I2C1_DR = val;
+    if (!i2c1_wait_sr1(I2C_SR1_BTF)) {
+        I2C1_CR1 |= I2C_CR1_STOP;
+        return 0;
+    }
+    I2C1_CR1 |= I2C_CR1_STOP;
+    return 1;
+}
+
+/*
+ * Read one register byte: (S, addr+W, reg) Sr (addr+R) data (NACK, P).
+ * For N=1 master receive, ADDR must be cleared (read SR1/SR2) before
+ * programming NACK + STOP; otherwise RXNE never comes (MPU-6050 WHO_AM_I etc.).
+ */
+static int i2c1_read_byte_reg(uint8_t addr7, uint8_t reg, uint8_t *out)
+{
+    I2C1_CR1 |= I2C_CR1_ACK;
+
+    if (!i2c1_start_write(addr7)) {
+        return 0;
+    }
+    if (!i2c1_wait_sr1(I2C_SR1_TXE)) {
+        I2C1_CR1 |= I2C_CR1_STOP;
+        return 0;
+    }
+    I2C1_DR = reg;
+    if (!i2c1_wait_sr1(I2C_SR1_BTF)) {
+        I2C1_CR1 |= I2C_CR1_STOP;
+        return 0;
+    }
+
+    I2C1_CR1 |= I2C_CR1_START;
+    if (!i2c1_wait_sr1(I2C_SR1_SB)) {
+        I2C1_CR1 |= I2C_CR1_STOP;
+        return 0;
+    }
+    I2C1_DR = (uint32_t)((addr7 << 1U) | 1U);
+    if (!i2c1_wait_sr1(I2C_SR1_ADDR)) {
+        I2C1_CR1 |= I2C_CR1_STOP;
+        return 0;
+    }
+
+    (void)I2C1_SR1;
+    (void)I2C1_SR2;
+
+    I2C1_CR1 &= ~I2C_CR1_ACK;
+    I2C1_CR1 |= I2C_CR1_STOP;
+
+    if (!i2c1_wait_sr1(I2C_SR1_RXNE)) {
+        I2C1_CR1 |= I2C_CR1_ACK;
+        return 0;
+    }
+
+    *out = (uint8_t)(I2C1_DR & 0xFFU);
+    I2C1_CR1 |= I2C_CR1_ACK;
+    return 1;
+}
+
 static uint8_t lcd_pack_nibble(uint8_t nibble, uint8_t rs)
 {
     uint8_t data_nibble = (s_lcd_map->data_shift == 4U) ?
@@ -289,7 +368,7 @@ void lcd1602_i2c_bus_init(void)
     I2C1_CR2 = 16U;
     I2C1_CCR = 80U;
     I2C1_TRISE = 17U;
-    I2C1_CR1 = I2C_CR1_PE;
+    I2C1_CR1 = I2C_CR1_PE | I2C_CR1_ACK;
 }
 
 void lcd1602_i2c_scan_bus(void)
@@ -393,4 +472,17 @@ uint8_t lcd1602_i2c_get_addr(void)
 uint32_t lcd1602_i2c_get_map_index(void)
 {
     return s_lcd_map_idx;
+}
+
+int lcd1602_i2c_bus_write_reg(uint8_t addr7, uint8_t reg, uint8_t val)
+{
+    return (int)i2c1_write_reg_u8(addr7, reg, val);
+}
+
+int lcd1602_i2c_bus_read_reg(uint8_t addr7, uint8_t reg, uint8_t *out)
+{
+    if (out == 0) {
+        return 0;
+    }
+    return (int)i2c1_read_byte_reg(addr7, reg, out);
 }
