@@ -1,4 +1,4 @@
-# STM32F407VG on STM32F4-Discovery: Nokia 5110 (PCD8544) + ITM trace
+# STM32F407VG on STM32F4-Discovery: MELT MT-10T7 + ITM trace
 TARGET = blink
 
 # Toolchain
@@ -9,8 +9,7 @@ SIZE    = arm-none-eabi-size
 # Source files
 SRCS = \
 	main.c \
-	oled_text.c \
-	nokia5110_spi.c \
+	melt_mt10t7.c \
 	timebase.c \
 	itm_trace.c \
 	startup_stm32f407vgtx.c
