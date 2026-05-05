@@ -1,4 +1,4 @@
-# STM32F407VG on STM32F4-Discovery: MELT MT-10T7 + ITM trace
+# STM32F407VG on STM32F4-Discovery: SPI TFT + ITM trace
 TARGET = blink
 
 # Toolchain
@@ -9,7 +9,11 @@ SIZE    = arm-none-eabi-size
 # Source files
 SRCS = \
 	main.c \
-	melt_mt10t7.c \
+	mic_input.c \
+	oled_ui.c \
+	sd_spi.c \
+	spi_common.c \
+	tft_spi.c \
 	timebase.c \
 	itm_trace.c \
 	startup_stm32f407vgtx.c
