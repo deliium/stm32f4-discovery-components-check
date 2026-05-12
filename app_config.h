@@ -1,6 +1,6 @@
 /**
  * @file app_config.h
- * @brief Параметры сборки и времени выполнения: тактирование, тайминги SPI TFT.
+ * @brief Параметры сборки и времени выполнения: тактирование, SPI.
  *
  * Переопределять макросы можно через -D при сборке или правкой этого файла.
  */
@@ -20,11 +20,30 @@
 #define APP_SYSCLK_HZ           16000000UL
 
 /* -------------------------------------------------------------------------- *
- * SPI дисплей (ILI9341/ST7789-класс): таймаут ожидания TXE/BSY                *
+ * SPI (MAX7219): таймаут ожидания TXE/BSY                                    *
  * -------------------------------------------------------------------------- */
 
-#ifndef APP_TFT_SPI_TIMEOUT_LOOPS
-#define APP_TFT_SPI_TIMEOUT_LOOPS  200000U
+#ifndef APP_SPI_TIMEOUT_LOOPS
+#define APP_SPI_TIMEOUT_LOOPS  200000U
+#endif
+
+/**
+ * Частота ядра счётчика TIM4 для ШИМ пищалки (TIM4 тактируется от APB1, см. дерево RCC).
+ * При сбросе без PLL типично совпадает с HCLK; если делите APB1 — обновите здесь.
+ */
+#ifndef APP_TIM4_CLK_HZ
+#define APP_TIM4_CLK_HZ  APP_SYSCLK_HZ
+#endif
+
+#ifndef APP_TETRIS_TEMPO
+#define APP_TETRIS_TEMPO  144U
+#endif
+
+/**
+ * Число каскадно соединённых MAX7219 на одной шине (типично 2 для двух 8×8 матриц).
+ */
+#ifndef APP_MAX7219_NUM_DEVICES
+#define APP_MAX7219_NUM_DEVICES  2U
 #endif
 
 #endif /* APP_CONFIG_H */

@@ -1,4 +1,4 @@
-# STM32F407VG on STM32F4-Discovery: SPI TFT + ITM trace
+# STM32F407VG on STM32F4-Discovery: MAX7219 matrices + ITM trace
 TARGET = blink
 
 # Toolchain
@@ -9,11 +9,12 @@ SIZE    = arm-none-eabi-size
 # Source files
 SRCS = \
 	main.c \
-	mic_input.c \
-	oled_ui.c \
-	sd_spi.c \
+	buzzer.c \
+	buttons.c \
+	max7219.c \
+	tetris_game.c \
+	tetris_music.c \
 	spi_common.c \
-	tft_spi.c \
 	timebase.c \
 	itm_trace.c \
 	startup_stm32f407vgtx.c

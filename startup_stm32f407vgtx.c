@@ -22,6 +22,7 @@ void SVC_Handler(void)        __attribute__((weak, alias("Default_Handler")));
 void DebugMon_Handler(void)   __attribute__((weak, alias("Default_Handler")));
 void PendSV_Handler(void)     __attribute__((weak, alias("Default_Handler")));
 void SysTick_Handler(void)    __attribute__((weak, alias("Default_Handler")));
+void DMA1_Stream5_IRQHandler(void) __attribute__((weak, alias("Default_Handler")));
 
 enum {
     STM32F407_NUM_IRQ = 82U, /* External IRQ numbers 0..81 */
@@ -40,7 +41,9 @@ const void *g_pfnVectors[16 + STM32F407_NUM_IRQ] = {
     [12] = DebugMon_Handler,
     [14] = PendSV_Handler,
     [15] = SysTick_Handler,
-    [16 ... (15 + STM32F407_NUM_IRQ)] = Default_Handler,
+    [16 ... 31] = Default_Handler,
+    [16 + 16] = DMA1_Stream5_IRQHandler,
+    [33 ... (15 + STM32F407_NUM_IRQ)] = Default_Handler,
 };
 
 void Reset_Handler(void)

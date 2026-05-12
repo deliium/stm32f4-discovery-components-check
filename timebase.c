@@ -35,6 +35,11 @@ void timebase_init(uint32_t hclk_hz)
     SYST_CSR = SYST_CSR_ENABLE | SYST_CSR_TICKINT | SYST_CSR_CLKSOURCE;
 }
 
+uint32_t timebase_now_ms(void)
+{
+    return s_ticks_ms;
+}
+
 void timebase_delay_ms(uint32_t ms)
 {
     uint32_t start = s_ticks_ms;

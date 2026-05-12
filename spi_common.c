@@ -8,12 +8,11 @@
 #define RCC_APB2ENR_SPI1EN     (1UL << 12U)
 
 #define GPIOA_BASE             0x40020000UL
-#define GPIOB_BASE             0x40020400UL
 #define GPIOA_MODER            (*(volatile uint32_t *)(GPIOA_BASE + 0x00UL))
 #define GPIOA_OSPEEDR          (*(volatile uint32_t *)(GPIOA_BASE + 0x08UL))
 #define GPIOA_PUPDR            (*(volatile uint32_t *)(GPIOA_BASE + 0x0CUL))
 #define GPIOA_AFRL             (*(volatile uint32_t *)(GPIOA_BASE + 0x20UL))
-#define GPIOA_BSRR             (*(volatile uint32_t *)(GPIOA_BASE + 0x18UL))
+#define GPIOB_BASE             0x40020400UL
 #define GPIOB_MODER            (*(volatile uint32_t *)(GPIOB_BASE + 0x00UL))
 #define GPIOB_OSPEEDR          (*(volatile uint32_t *)(GPIOB_BASE + 0x08UL))
 #define GPIOB_PUPDR            (*(volatile uint32_t *)(GPIOB_BASE + 0x0CUL))
@@ -37,11 +36,10 @@
 #define SPI_SR_TXE             (1UL << 1U)
 #define SPI_SR_BSY             (1UL << 7U)
 
-#define PIN_TFT_CS             4U   /* PA4 */
+#define PIN_MAX7219_CS         0U   /* PB0 LOAD/CS */
 #define PIN_SCK                5U   /* PA5 */
 #define PIN_MISO               6U   /* PA6 */
 #define PIN_MOSI               7U   /* PA7 */
-#define PIN_SD_CS              10U  /* PB10 */
 
 static bool spi1_wait_txe(uint32_t timeout)
 {
@@ -72,7 +70,7 @@ static void spi1_drain_rx(void)
 
 void spi_common_init_bus_pins(void)
 {
-    RCC_AHB1ENR |= RCC_AHB1ENR_GPIOAEN | RCC_AHB1ENR_GPIOBEN;
+    RCC_AHB1ENR |= RCC_AHB1ENR_GPIOAEN;
     RCC_APB2ENR |= RCC_APB2ENR_SPI1EN;
 
     GPIOA_MODER &= ~((3UL << (2U * PIN_SCK)) | (3UL << (2U * PIN_MISO)) | (3UL << (2U * PIN_MOSI)));
@@ -111,32 +109,19 @@ void spi_common_set_baud_bits(uint32_t br_bits)
     }
 }
 
-void spi_common_init_tft_cs_pin(void)
+void spi_common_init_max7219_cs_pin(void)
 {
-    GPIOA_MODER &= ~(3UL << (2U * PIN_TFT_CS));
-    GPIOA_MODER |= (1UL << (2U * PIN_TFT_CS));
-    GPIOA_OSPEEDR |= (3UL << (2U * PIN_TFT_CS));
-    GPIOA_PUPDR &= ~(3UL << (2U * PIN_TFT_CS));
-    spi_common_set_tft_cs(true);
+    RCC_AHB1ENR |= RCC_AHB1ENR_GPIOBEN;
+    GPIOB_MODER &= ~(3UL << (2U * PIN_MAX7219_CS));
+    GPIOB_MODER |= (1UL << (2U * PIN_MAX7219_CS));
+    GPIOB_OSPEEDR |= (3UL << (2U * PIN_MAX7219_CS));
+    GPIOB_PUPDR &= ~(3UL << (2U * PIN_MAX7219_CS));
+    spi_common_set_max7219_cs(true);
 }
 
-void spi_common_init_sd_cs_pin(void)
+void spi_common_set_max7219_cs(bool high)
 {
-    GPIOB_MODER &= ~(3UL << (2U * PIN_SD_CS));
-    GPIOB_MODER |= (1UL << (2U * PIN_SD_CS));
-    GPIOB_OSPEEDR |= (3UL << (2U * PIN_SD_CS));
-    GPIOB_PUPDR &= ~(3UL << (2U * PIN_SD_CS));
-    spi_common_set_sd_cs(true);
-}
-
-void spi_common_set_tft_cs(bool high)
-{
-    GPIOA_BSRR = high ? (1UL << PIN_TFT_CS) : (1UL << (PIN_TFT_CS + 16U));
-}
-
-void spi_common_set_sd_cs(bool high)
-{
-    GPIOB_BSRR = high ? (1UL << PIN_SD_CS) : (1UL << (PIN_SD_CS + 16U));
+    GPIOB_BSRR = high ? (1UL << PIN_MAX7219_CS) : (1UL << (PIN_MAX7219_CS + 16U));
 }
 
 bool spi_common_xfer_u8(uint8_t tx, uint32_t timeout_loops, uint8_t *rx)
